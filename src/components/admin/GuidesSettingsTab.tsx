@@ -7,7 +7,10 @@ interface Props {
   settings: SiteSettings;
   onSaveGuides: (next: GuideData) => Promise<void>;
   onSaveSettings: (next: SiteSettings) => Promise<void>;
-  onChangePassword: (newPw: string) => Promise<void>;
+  onChangePassword: (
+    newPw: string,
+    currentPw?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export default function GuidesSettingsTab({
@@ -19,7 +22,10 @@ export default function GuidesSettingsTab({
 }: Props) {
   const [gDraft, setGDraft] = useState<GuideData>(guides);
   const [sDraft, setSDraft] = useState<SiteSettings>(settings);
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwMsg, setPwMsg] = useState('');
   const [saving, setSaving] = useState(false);
 
   const handleSaveAll = async () => {
@@ -456,29 +462,66 @@ export default function GuidesSettingsTab({
       {/* 5. Admin Password Change */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-slate-700" />
+          <KeyRound className="h-4 w-4 text-rose-600" />
           <h3 className="text-sm font-extrabold text-slate-900">관리자 비밀번호 변경</h3>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <p className="text-xs text-slate-500">
+          현재 비밀번호 확인 후 새 비밀번호(6자 이상)로 변경합니다. PBKDF2-SHA256으로 암호화되어 Cloudflare KV에 저장됩니다.
+        </p>
+        <div className="grid gap-2.5 sm:grid-cols-4">
+          <input
+            type="password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="현재 비밀번호"
+            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          />
           <input
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="새 비밀번호 (6자 이상)"
-            className="w-64 rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          />
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="새 비밀번호 확인"
+            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
           />
           <button
             type="button"
             onClick={async () => {
-              if (newPassword.length < 6) return;
-              await onChangePassword(newPassword);
-              setNewPassword('');
+              setPwMsg('');
+              if (!currentPassword.trim()) {
+                setPwMsg('현재 비밀번호를 입력해 주세요.');
+                return;
+              }
+              if (newPassword.trim().length < 6) {
+                setPwMsg('새 비밀번호는 6자 이상이어야 합니다.');
+                return;
+              }
+              if (newPassword !== confirmPassword) {
+                setPwMsg('새 비밀번호와 확인 비밀번호가 일치하지 않습니다.');
+                return;
+              }
+              const res = await onChangePassword(newPassword.trim(), currentPassword.trim());
+              if (res.ok) {
+                setCurrentPassword('');
+                setNewPassword('');
+                setConfirmPassword('');
+                setPwMsg('비밀번호가 변경되었습니다.');
+              } else {
+                setPwMsg(res.error || '변경 실패');
+              }
             }}
             className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
           >
             비밀번호 변경
           </button>
         </div>
+        {pwMsg && <p className="text-xs font-bold text-rose-600">{pwMsg}</p>}
       </section>
     </div>
   );

@@ -62,6 +62,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
 export const PUT: APIRoute = async ({ request, locals }) => {
   const kv = locals.runtime?.env?.HOMESHOPPING_KV;
+  const envPassword = locals.runtime?.env?.ADMIN_PASSWORD;
   const isAuthed = await verifyAdminSession(request, kv);
   if (!isAuthed) {
     return new Response(JSON.stringify({ ok: false, error: '인증이 필요합니다.' }), {
@@ -70,8 +71,13 @@ export const PUT: APIRoute = async ({ request, locals }) => {
     });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { newPassword?: string };
+  const body = (await request.json().catch(() => ({}))) as {
+    currentPassword?: string;
+    newPassword?: string;
+  };
+  const currentPw = (body.currentPassword || '').trim();
   const nextPw = (body.newPassword || '').trim();
+
   if (nextPw.length < 6) {
     return new Response(
       JSON.stringify({ ok: false, error: '새 비밀번호는 6자 이상이어야 합니다.' }),
@@ -80,6 +86,22 @@ export const PUT: APIRoute = async ({ request, locals }) => {
   }
 
   const settings = await getSiteSettings(kv);
+
+  if (currentPw) {
+    let validCurrent = false;
+    if (settings.adminPasswordHash) {
+      validCurrent = await verifyPassword(currentPw, settings.adminPasswordHash);
+    } else {
+      validCurrent = currentPw === getDefaultAdminPassword(envPassword);
+    }
+    if (!validCurrent) {
+      return new Response(
+        JSON.stringify({ ok: false, error: '현재 비밀번호가 일치하지 않습니다.' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+  }
+
   settings.adminPasswordHash = await hashPassword(nextPw);
   await saveSiteSettings(kv, settings);
 

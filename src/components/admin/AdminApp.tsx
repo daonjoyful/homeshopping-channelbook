@@ -2,13 +2,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   Database,
+  Eye,
+  EyeOff,
   Globe,
+  KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
   Settings,
   ShieldCheck,
   Tv,
+  X,
   ExternalLink,
 } from 'lucide-react';
 import type {
@@ -59,6 +63,15 @@ export default function AdminApp() {
   const [data, setData] = useState<OverviewPayload | null>(null);
   const [toast, setToast] = useState<string>('');
   const [submittingIndex, setSubmittingIndex] = useState(false);
+
+  // Password Change Modal state
+  const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [pwCurrent, setPwCurrent] = useState('');
+  const [pwNext, setPwNext] = useState('');
+  const [pwConfirm, setPwConfirm] = useState('');
+  const [pwShow, setPwShow] = useState(false);
+  const [pwError, setPwError] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -192,17 +205,53 @@ export default function AdminApp() {
     }
   };
 
-  const changePassword = async (newPassword: string) => {
+  const changePassword = async (
+    newPassword: string,
+    currentPassword?: string
+  ): Promise<{ ok: boolean; error?: string }> => {
     const res = await fetch('/api/admin/auth', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ newPassword }),
+      body: JSON.stringify({ currentPassword, newPassword }),
     });
     const json = (await res.json()) as { ok?: boolean; error?: string };
     if (res.ok && json.ok) {
       showToast('관리자 비밀번호가 안전하게 변경되었습니다.');
-    } else {
-      showToast(json.error || '비밀번호 변경 실패');
+      return { ok: true };
+    }
+    const errMsg = json.error || '비밀번호 변경에 실패했습니다.';
+    showToast(errMsg);
+    return { ok: false, error: errMsg };
+  };
+
+  const handleModalPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError('');
+    if (!pwCurrent.trim()) {
+      setPwError('현재 비밀번호를 입력해 주세요.');
+      return;
+    }
+    if (pwNext.trim().length < 6) {
+      setPwError('새 비밀번호는 6자 이상 입력해 주세요.');
+      return;
+    }
+    if (pwNext !== pwConfirm) {
+      setPwError('새 비밀번호와 확인 비밀번호가 일치하지 않습니다.');
+      return;
+    }
+    setPwBusy(true);
+    try {
+      const result = await changePassword(pwNext.trim(), pwCurrent.trim());
+      if (result.ok) {
+        setPwCurrent('');
+        setPwNext('');
+        setPwConfirm('');
+        setPwModalOpen(false);
+      } else {
+        setPwError(result.error || '비밀번호 변경에 실패했습니다.');
+      }
+    } finally {
+      setPwBusy(false);
     }
   };
 
@@ -351,19 +400,167 @@ export default function AdminApp() {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            로그아웃
-          </button>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPwError('');
+                setPwModalOpen(true);
+              }}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 border border-slate-700 py-2.5 text-xs font-bold text-amber-300 hover:bg-slate-800 hover:text-amber-200 cursor-pointer"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              비밀번호 변경
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-800 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              로그아웃
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 p-5 sm:p-8 max-w-7xl w-full mx-auto">
+        {/* Top Utility Bar */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="font-extrabold text-slate-900">
+              {data?.settings.siteName || '홈쇼핑채널북'} 통합 운영 콘솔
+            </span>
+            <span className="hidden sm:inline text-slate-300">|</span>
+            <span className="hidden sm:inline text-slate-500 font-mono">
+              {data?.settings.siteUrl || 'https://homeshopping.dailylife137.com'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPwError('');
+                setPwModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-amber-600" />
+              비밀번호 변경
+            </button>
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
+            >
+              공개 사이트 ↗
+            </a>
+          </div>
+        </div>
+
+        {/* Password Change Modal */}
+        {pwModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+            <form
+              onSubmit={handleModalPasswordSubmit}
+              className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="h-5 w-5 text-rose-600" />
+                  <h2 className="text-base font-extrabold text-slate-900">관리자 비밀번호 변경</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPwModalOpen(false)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                  aria-label="닫기"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <p className="text-xs text-slate-500 leading-relaxed">
+                변경된 비밀번호는 PBKDF2-SHA256으로 암호화되어 Cloudflare KV에 즉시 저장됩니다.
+              </p>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">현재 비밀번호</label>
+                  <input
+                    type={pwShow ? 'text' : 'password'}
+                    value={pwCurrent}
+                    onChange={(e) => setPwCurrent(e.target.value)}
+                    placeholder="현재 비밀번호 입력"
+                    required
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-rose-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    새 비밀번호 (6자 이상)
+                  </label>
+                  <input
+                    type={pwShow ? 'text' : 'password'}
+                    value={pwNext}
+                    onChange={(e) => setPwNext(e.target.value)}
+                    placeholder="영문·숫자·특수문자 조합 권장"
+                    required
+                    minLength={6}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-rose-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">새 비밀번호 확인</label>
+                  <input
+                    type={pwShow ? 'text' : 'password'}
+                    value={pwConfirm}
+                    onChange={(e) => setPwConfirm(e.target.value)}
+                    placeholder="새 비밀번호를 한 번 더 입력"
+                    required
+                    minLength={6}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-rose-500 focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPwShow((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  {pwShow ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  {pwShow ? '비밀번호 숨기기' : '비밀번호 표시'}
+                </button>
+              </div>
+
+              {pwError && (
+                <p className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">
+                  {pwError}
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPwModalOpen(false)}
+                  className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  취소
+                </button>
+                <button
+                  type="submit"
+                  disabled={pwBusy}
+                  className="rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                >
+                  {pwBusy ? '변경 중...' : '비밀번호 변경 저장'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
         {toast && (
           <div className="fixed bottom-5 right-5 z-50 rounded-2xl bg-slate-900 px-5 py-3 text-xs font-bold text-white shadow-xl border border-slate-700">
             {toast}
