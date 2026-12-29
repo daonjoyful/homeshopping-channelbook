@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { ChannelItem, DailyAnalytics, ScheduleItem, SeoData } from '../../types/domain';
 import { LIVE_SCHEDULE_FEED } from '../../data/seed';
+import DataQualityPanel from './DataQualityPanel';
 
 interface Props {
   channels: ChannelItem[];
@@ -19,7 +20,9 @@ interface Props {
   seo: SeoData;
   analytics: DailyAnalytics[];
   indexableUrls: string[];
-  onNavigateTab: (tab: 'dashboard' | 'indexing' | 'analytics' | 'channels' | 'settings') => void;
+  onNavigateTab: (
+    tab: 'dashboard' | 'seo-audit' | 'indexing' | 'analytics' | 'channels' | 'settings'
+  ) => void;
   onQuickIndexNow: () => void;
   submittingIndex: boolean;
 }
@@ -210,6 +213,12 @@ export default function DashboardTab({
           </a>
         </div>
       </div>
+
+      {/* Data Quality & EPG Sync Matrix (Reference Pattern) */}
+      <DataQualityPanel
+        channels={channels}
+        onGoChannels={() => onNavigateTab('channels')}
+      />
 
       {/* 14-day Trend Bar Chart */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">

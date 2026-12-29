@@ -1144,7 +1144,7 @@ Allow: /
 Disallow: /admin
 Disallow: /api/admin/
 
-Sitemap: https://homeshopping-channelbook.pages.dev/sitemap.xml`,
+Sitemap: https://homeshopping.dailylife137.com/sitemap.xml`,
   indexNowKey: 'hscb9a7f2e4c81d6b3a0e5f7c2d9a4b8',
   googleVerification: '',
   naverVerification: '',
@@ -1198,6 +1198,22 @@ Sitemap: https://homeshopping-channelbook.pages.dev/sitemap.xml`,
       robots: 'index,follow',
       indexStatus: 'pending',
     },
+    {
+      path: '/about',
+      title: '서비스 소개 및 데이터 출처 | 홈쇼핑채널북',
+      description:
+        '홈쇼핑채널북의 서비스 목적, 17개 홈쇼핑·T커머스 채널번호 및 EPG 편성표 출처와 운영 기준을 안내합니다.',
+      robots: 'index,follow',
+      indexStatus: 'pending',
+    },
+    {
+      path: '/privacy',
+      title: '개인정보처리방침 | 홈쇼핑채널북',
+      description:
+        '홈쇼핑채널북 개인정보처리방침 및 Google AdSense 쿠키·맞춤형 광고 이용 안내.',
+      robots: 'index,follow',
+      indexStatus: 'pending',
+    },
   ],
   logs: [],
 };
@@ -1205,14 +1221,14 @@ Sitemap: https://homeshopping-channelbook.pages.dev/sitemap.xml`,
 export const SEED_SETTINGS: SiteSettings = {
   siteName: '홈쇼핑채널북',
   tagline: '대한민국 17개 TV홈쇼핑·T커머스 채널번호·편성표·앱설치 통합 가이드',
-  siteUrl: 'https://homeshopping-channelbook.pages.dev',
-  contactEmail: 'admin@homeshopping-channelbook.pages.dev',
+  siteUrl: 'https://homeshopping.dailylife137.com',
+  contactEmail: 'admin@dailylife137.com',
   footerNotice:
     '본 사이트는 국내 TV홈쇼핑 및 T커머스 이용 편의를 위한 정보 안내 포털이며, 각 방송사의 정책 및 지역별 채널 개편에 따라 번호와 편성 내용이 일부 변경될 수 있습니다.',
   defaultOgImage: '/og-default.svg',
   monetization: {
-    adsEnabled: false,
-    adsenseClientId: '',
+    adsEnabled: true,
+    adsenseClientId: 'ca-pub-8901961241982505',
     headerSlotEnabled: false,
     headerSlotId: '',
     inContentSlotEnabled: false,

@@ -125,7 +125,7 @@ export async function getAllIndexableUrls(kv?: KVNamespace): Promise<string[]> {
     getSiteSettings(kv),
     getSeoData(kv),
   ]);
-  const base = (settings.siteUrl || 'https://homeshopping-channelbook.pages.dev').replace(/\/$/, '');
+  const base = (settings.siteUrl || 'https://homeshopping.dailylife137.com').replace(/\/$/, '');
   const noindexPaths = new Set(
     seo.pages.filter((p) => p.robots.startsWith('noindex')).map((p) => p.path)
   );
@@ -137,6 +137,8 @@ export async function getAllIndexableUrls(kv?: KVNamespace): Promise<string[]> {
     '/guide/tcommerce-vs-homeshopping',
     '/apps',
     '/support',
+    '/about',
+    '/privacy',
   ];
   const providerPaths = PROVIDERS.map((p) => `/provider/${p.slug}`);
   const channelPaths = channels.filter((c) => c.active).map((c) => `/channel/${c.slug}`);

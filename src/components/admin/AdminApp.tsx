@@ -7,6 +7,7 @@ import {
   Lock,
   LogOut,
   Settings,
+  ShieldCheck,
   Tv,
   ExternalLink,
 } from 'lucide-react';
@@ -19,12 +20,23 @@ import type {
   SiteSettings,
 } from '../../types/domain';
 import DashboardTab from './DashboardTab';
+import SeoAuditPanel from './SeoAuditPanel';
 import IndexingTab from './IndexingTab';
 import AnalyticsTab from './AnalyticsTab';
 import ChannelsTab from './ChannelsTab';
 import GuidesSettingsTab from './GuidesSettingsTab';
 
-type TabId = 'dashboard' | 'indexing' | 'analytics' | 'channels' | 'settings';
+type TabId = 'dashboard' | 'seo-audit' | 'indexing' | 'analytics' | 'channels' | 'settings';
+
+const EXTERNAL_CONSOLES = [
+  { label: 'Google Search Console', href: 'https://search.google.com/search-console', badge: '구글 색인' },
+  { label: '네이버 서치어드바이저', href: 'https://searchadvisor.naver.com/console/board', badge: '네이버 색인' },
+  { label: '네이버 애널리틱스', href: 'https://analytics.naver.com/', badge: 'WCS 통계' },
+  { label: 'Bing 웹마스터', href: 'https://www.bing.com/webmasters', badge: 'Bing/AI' },
+  { label: 'Google AdSense', href: 'https://adsense.google.com/adsense/u/0/pub-8901961241982505/myads/sites', badge: '애드센스' },
+  { label: 'Cloudflare Pages', href: 'https://dash.cloudflare.com/8ac8d1b4396d8c842a2d661469c790c2/pages/view/homeshopping-channelbook', badge: '배포·도메인' },
+  { label: 'GitHub 저장소', href: 'https://github.com/daonjoyful/homeshopping-channelbook', badge: '자동편성' },
+];
 
 interface OverviewPayload {
   kvConnected: boolean;
@@ -252,11 +264,12 @@ export default function AdminApp() {
   }
 
   const navItems: { id: TabId; label: string; icon: React.ReactNode }[] = [
-    { id: 'dashboard', label: '대시보드', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { id: 'indexing', label: '색인관리 (SEO)', icon: <Globe className="h-4 w-4" /> },
+    { id: 'dashboard', label: '대시보드 · 품질', icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: 'seo-audit', label: 'SEO 정밀진단 (14항목)', icon: <ShieldCheck className="h-4 w-4" /> },
+    { id: 'indexing', label: '색인관리 (IndexNow)', icon: <Globe className="h-4 w-4" /> },
     { id: 'analytics', label: '통계관리', icon: <BarChart3 className="h-4 w-4" /> },
-    { id: 'channels', label: '채널·편성표 관리', icon: <Tv className="h-4 w-4" /> },
-    { id: 'settings', label: '콘텐츠·수익화·설정', icon: <Settings className="h-4 w-4" /> },
+    { id: 'channels', label: '채널·편성표 CMS', icon: <Tv className="h-4 w-4" /> },
+    { id: 'settings', label: '콘텐츠·애드센스·설정', icon: <Settings className="h-4 w-4" /> },
   ];
 
   return (
@@ -317,7 +330,27 @@ export default function AdminApp() {
           </nav>
         </div>
 
-        <div className="p-5 border-t border-slate-800">
+        <div className="p-5 border-t border-slate-800 space-y-4">
+          <div className="space-y-1">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-1">
+              외부 운영 콘솔 바로가기
+            </p>
+            {EXTERNAL_CONSOLES.map((c) => (
+              <a
+                key={c.label}
+                href={c.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition"
+              >
+                <span className="truncate">{c.label}</span>
+                <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-400">
+                  {c.badge}
+                </span>
+              </a>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={handleLogout}
@@ -354,6 +387,9 @@ export default function AdminApp() {
                 onQuickIndexNow={() => submitIndexNow(data.indexableUrls)}
                 submittingIndex={submittingIndex}
               />
+            )}
+            {tab === 'seo-audit' && (
+              <SeoAuditPanel settings={data.settings} onNotify={showToast} />
             )}
             {tab === 'indexing' && (
               <IndexingTab
