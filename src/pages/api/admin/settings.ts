@@ -16,9 +16,21 @@ export const PUT: APIRoute = async ({ request, locals }) => {
     });
   }
   const existing = await getSiteSettings(kv);
+  const incomingSa = body.settings.analyticsIntegration?.ga4ServiceAccountJson?.trim();
   await saveSiteSettings(kv, {
     ...body.settings,
     adminPasswordHash: existing.adminPasswordHash,
+    analyticsIntegration: {
+      ...body.settings.analyticsIntegration,
+      ga4PropertyId: (body.settings.analyticsIntegration?.ga4PropertyId || '').trim(),
+      ga4ServiceAccountJson:
+        incomingSa === '__CLEAR__'
+          ? ''
+          : incomingSa
+            ? incomingSa
+            : existing.analyticsIntegration?.ga4ServiceAccountJson || '',
+      ga4ServiceAccountConfigured: undefined,
+    },
   });
   return new Response(JSON.stringify({ ok: true }), {
     headers: { 'Content-Type': 'application/json' },

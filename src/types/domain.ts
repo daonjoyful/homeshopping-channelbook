@@ -171,10 +171,47 @@ export interface MonetizationSettings {
   affiliateBannerUrl: string;
 }
 
+export type AnalyticsPeriod = 'today' | 'yesterday' | '7' | '14' | '30' | '60' | '90';
+
 export interface AnalyticsIntegrationSettings {
   ga4MeasurementId: string;
+  ga4PropertyId?: string;
+  ga4ServiceAccountJson?: string;
+  ga4ServiceAccountConfigured?: boolean;
   cloudflareBeaconToken: string;
   naverAnalyticsId: string;
+}
+
+export interface Ga4RealtimeScreen {
+  title: string;
+  users: number;
+  views: number;
+}
+
+export interface Ga4AnalyticsResponse {
+  configured: boolean;
+  source?: 'env' | 'kv';
+  message?: string;
+  error?: string;
+  propertyId?: string;
+  period?: AnalyticsPeriod;
+  activeUsers30m?: number;
+  topScreens?: Ga4RealtimeScreen[];
+  totalViews?: number;
+  totalUsers?: number;
+  totalSessions?: number;
+  engagementRate?: number;
+  avgSessionDuration?: number;
+  previousViews?: number;
+  previousUsers?: number;
+  daily?: Array<{ date: string; views: number; users: number; sessions: number }>;
+  platforms?: Array<{ key: string; label: string; sessions: number }>;
+  topSources?: Array<{ label: string; platform: string; sessions: number }>;
+  topPages?: Array<{ path: string; title: string; views: number; users: number }>;
+  events?: Record<string, number>;
+  devices?: Array<{ key: string; label: string; sessions: number }>;
+  cities?: Array<{ city: string; users: number }>;
+  checkedAt?: string;
 }
 
 export interface SiteSettings {

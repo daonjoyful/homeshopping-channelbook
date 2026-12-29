@@ -296,14 +296,23 @@ export async function recordAnalyticsEvent(
 
 export async function getAnalyticsRange(
   kv: KVNamespace | undefined,
-  days = 30
+  periodOrDays: number | 'today' | 'yesterday' | '7' | '14' | '30' | '60' | '90' = 30
 ): Promise<DailyAnalytics[]> {
   const index = await readJson<string[]>(kv, KV_KEYS.ANALYTICS_INDEX, []);
-  const today = new Date();
+  const now = new Date();
   const targetDates: string[] = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
-    targetDates.push(getKstDateString(d));
+
+  if (periodOrDays === 'today') {
+    targetDates.push(getKstDateString(now));
+  } else if (periodOrDays === 'yesterday') {
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    targetDates.push(getKstDateString(yesterday));
+  } else {
+    const days = typeof periodOrDays === 'number' ? periodOrDays : Number(periodOrDays) || 30;
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+      targetDates.push(getKstDateString(d));
+    }
   }
 
   const indexSet = new Set(index);

@@ -22,8 +22,16 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
     });
   }
 
-  const daysParam = Number(url.searchParams.get('days') || '30');
-  const days = daysParam === 7 || daysParam === 90 ? daysParam : 30;
+  const rawPeriod = (url.searchParams.get('period') || url.searchParams.get('days') || '30').trim();
+  const validPeriods = new Set(['today', 'yesterday', '7', '14', '30', '60', '90']);
+  const period = (validPeriods.has(rawPeriod) ? rawPeriod : '30') as
+    | 'today'
+    | 'yesterday'
+    | '7'
+    | '14'
+    | '30'
+    | '60'
+    | '90';
 
   const [channels, schedules, guides, seo, settings, indexableUrls, analytics, naverReport] =
     await Promise.all([
@@ -33,12 +41,28 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
       getSeoData(kv),
       getSiteSettings(kv),
       getAllIndexableUrls(kv),
-      getAnalyticsRange(kv, days),
+      getAnalyticsRange(kv, period),
       getNaverSearchReport(kv),
     ]);
 
-  // Mask password hash before returning to browser
-  const safeSettings = { ...settings, adminPasswordHash: undefined };
+  const env = locals.runtime?.env;
+  const hasGa4ServiceAccount = Boolean(
+    (env?.GA4_SERVICE_ACCOUNT_JSON || '').trim() ||
+      (settings.analyticsIntegration?.ga4ServiceAccountJson || '').trim()
+  );
+
+  // Mask secrets before returning to browser
+  const safeSettings = {
+    ...settings,
+    adminPasswordHash: undefined,
+    analyticsIntegration: {
+      ...settings.analyticsIntegration,
+      ga4PropertyId:
+        settings.analyticsIntegration?.ga4PropertyId || (env?.GA4_PROPERTY_ID || '').trim() || '',
+      ga4ServiceAccountJson: undefined,
+      ga4ServiceAccountConfigured: hasGa4ServiceAccount,
+    },
+  };
 
   return new Response(
     JSON.stringify({

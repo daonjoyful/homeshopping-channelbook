@@ -16,6 +16,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type {
+  AnalyticsPeriod,
   ChannelItem,
   DailyAnalytics,
   GuideData,
@@ -64,7 +65,7 @@ export default function AdminApp() {
   const [showLoginPw, setShowLoginPw] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [tab, setTab] = useState<TabId>('dashboard');
-  const [days, setDays] = useState<7 | 30 | 90>(30);
+  const [period, setPeriod] = useState<AnalyticsPeriod>('30');
   const [data, setData] = useState<OverviewPayload | null>(null);
   const [toast, setToast] = useState<string>('');
   const [submittingIndex, setSubmittingIndex] = useState(false);
@@ -83,8 +84,8 @@ export default function AdminApp() {
     setTimeout(() => setToast(''), 3500);
   };
 
-  const fetchOverview = useCallback(async (rangeDays: number) => {
-    const res = await fetch(`/api/admin/overview?days=${rangeDays}`);
+  const fetchOverview = useCallback(async (rangePeriod: AnalyticsPeriod) => {
+    const res = await fetch(`/api/admin/overview?period=${encodeURIComponent(rangePeriod)}`);
     if (res.status === 401) {
       setAuthenticated(false);
       return;
@@ -107,9 +108,9 @@ export default function AdminApp() {
 
   useEffect(() => {
     if (authenticated) {
-      fetchOverview(days);
+      fetchOverview(period);
     }
-  }, [authenticated, days, fetchOverview]);
+  }, [authenticated, period, fetchOverview]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,7 +144,7 @@ export default function AdminApp() {
     });
     if (res.ok) {
       showToast('채널 정보가 저장되었습니다.');
-      fetchOverview(days);
+      fetchOverview(period);
     }
   };
 
@@ -155,7 +156,7 @@ export default function AdminApp() {
     });
     if (res.ok) {
       showToast('편성표가 저장되었습니다.');
-      fetchOverview(days);
+      fetchOverview(period);
     }
   };
 
@@ -167,7 +168,7 @@ export default function AdminApp() {
     });
     if (res.ok) {
       showToast('가이드·공지 콘텐츠가 저장되었습니다.');
-      fetchOverview(days);
+      fetchOverview(period);
     }
   };
 
@@ -179,7 +180,7 @@ export default function AdminApp() {
     });
     if (res.ok) {
       showToast('색인 및 SEO 설정이 저장되었습니다.');
-      fetchOverview(days);
+      fetchOverview(period);
     }
   };
 
@@ -191,7 +192,7 @@ export default function AdminApp() {
     });
     if (res.ok) {
       showToast('사이트 및 수익화 설정이 저장되었습니다.');
-      fetchOverview(days);
+      fetchOverview(period);
     }
   };
 
@@ -205,7 +206,7 @@ export default function AdminApp() {
       });
       const json = (await res.json()) as { message?: string };
       showToast(json.message || 'IndexNow 제출 요청이 처리되었습니다.');
-      fetchOverview(days);
+      fetchOverview(period);
     } finally {
       setSubmittingIndex(false);
     }
@@ -219,7 +220,7 @@ export default function AdminApp() {
     });
     if (res.ok) {
       showToast('네이버 서치어드바이저 검색 리포트가 저장되었습니다.');
-      fetchOverview(days);
+      fetchOverview(period);
     }
   };
 
@@ -657,8 +658,10 @@ export default function AdminApp() {
               <AnalyticsTab
                 analytics={data.analytics}
                 channels={data.channels}
-                days={days}
-                onChangeDays={setDays}
+                period={period}
+                onChangePeriod={setPeriod}
+                settings={data.settings}
+                onSaveSettings={saveSettings}
                 naverReport={data.naverReport || null}
                 onSaveNaverReport={saveNaverReport}
               />

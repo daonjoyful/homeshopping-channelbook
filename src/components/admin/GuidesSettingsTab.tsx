@@ -110,6 +110,26 @@ export default function GuidesSettingsTab({
           </div>
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              GA4 속성 ID (실시간 30분·당일·전일 통계 API용 숫자 ID)
+            </label>
+            <input
+              type="text"
+              value={sDraft.analyticsIntegration.ga4PropertyId || ''}
+              onChange={(e) =>
+                setSDraft({
+                  ...sDraft,
+                  analyticsIntegration: {
+                    ...sDraft.analyticsIntegration,
+                    ga4PropertyId: e.target.value,
+                  },
+                })
+              }
+              placeholder="예: 481234567"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">
               Cloudflare Web Analytics 토큰
             </label>
             <input
