@@ -19,6 +19,7 @@ import type {
   ChannelItem,
   DailyAnalytics,
   GuideData,
+  NaverSearchReport,
   ScheduleItem,
   SeoData,
   SiteSettings,
@@ -44,6 +45,7 @@ const EXTERNAL_CONSOLES = [
 
 interface OverviewPayload {
   kvConnected: boolean;
+  username?: string;
   channels: ChannelItem[];
   schedules: ScheduleItem[];
   guides: GuideData;
@@ -51,12 +53,15 @@ interface OverviewPayload {
   settings: SiteSettings;
   indexableUrls: string[];
   analytics: DailyAnalytics[];
+  naverReport?: NaverSearchReport | null;
 }
 
 export default function AdminApp() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
+  const [showLoginPw, setShowLoginPw] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [tab, setTab] = useState<TabId>('dashboard');
   const [days, setDays] = useState<7 | 30 | 90>(30);
@@ -112,13 +117,14 @@ export default function AdminApp() {
     const res = await fetch('/api/admin/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ username: username.trim() || 'admin', password }),
     });
-    const json = (await res.json()) as { ok?: boolean; error?: string };
+    const json = (await res.json()) as { ok?: boolean; error?: string; username?: string };
     if (!res.ok || !json.ok) {
       setLoginError(json.error || '로그인에 실패했습니다.');
       return;
     }
+    if (json.username) setUsername(json.username);
     setPassword('');
     setAuthenticated(true);
   };
@@ -205,6 +211,18 @@ export default function AdminApp() {
     }
   };
 
+  const saveNaverReport = async (report: NaverSearchReport) => {
+    const res = await fetch('/api/admin/naver-report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ report }),
+    });
+    if (res.ok) {
+      showToast('네이버 서치어드바이저 검색 리포트가 저장되었습니다.');
+      fetchOverview(days);
+    }
+  };
+
   const changePassword = async (
     newPassword: string,
     currentPassword?: string
@@ -280,29 +298,63 @@ export default function AdminApp() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1.5">관리자 비밀번호</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="비밀번호를 입력하세요"
-              autoFocus
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm text-white focus:border-rose-500 focus:outline-none"
-            />
-            {loginError && <p className="mt-2 text-xs font-semibold text-rose-400">{loginError}</p>}
+          <div className="space-y-3">
+            <div>
+              <label htmlFor="admin-username" className="block text-xs font-bold text-slate-300 mb-1.5">
+                관리자 아이디
+              </label>
+              <input
+                id="admin-username"
+                name="username"
+                type="text"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin"
+                required
+                className="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm text-white focus:border-rose-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="admin-password" className="block text-xs font-bold text-slate-300 mb-1.5">
+                비밀번호
+              </label>
+              <div className="relative">
+                <input
+                  id="admin-password"
+                  name="password"
+                  type={showLoginPw ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="비밀번호를 입력하세요"
+                  autoFocus
+                  required
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 pr-16 text-sm text-white focus:border-rose-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPw((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-600 cursor-pointer"
+                >
+                  {showLoginPw ? '숨김' : '보기'}
+                </button>
+              </div>
+            </div>
+            {loginError && <p className="text-xs font-semibold text-rose-400">{loginError}</p>}
           </div>
 
           <button
             type="submit"
             className="w-full rounded-xl bg-rose-600 py-3 text-sm font-extrabold text-white hover:bg-rose-500 transition cursor-pointer"
           >
-            관리자 로그인
+            로그인
           </button>
 
           <p className="text-[11px] text-slate-500 leading-relaxed">
-            ※ 최초 로그인 기본 비밀번호는 <code>admin1234!</code> (또는 Cloudflare 환경변수{' '}
-            <code>ADMIN_PASSWORD</code>)입니다. 로그인 후 [설정] 탭에서 즉시 변경하세요.
+            ※ 자체 아이디·비밀번호 인증(PBKDF2-SHA256 + 서명 세션 쿠키)으로 보호됩니다. 기본 아이디는{' '}
+            <code>admin</code>입니다.
           </p>
           <a href="/" className="block text-center text-xs text-slate-400 hover:text-white">
             ← 사용자 사이트로 돌아가기
@@ -439,6 +491,9 @@ export default function AdminApp() {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <span className="hidden sm:inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+              ID: {data?.username || username || 'admin'}
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -604,6 +659,8 @@ export default function AdminApp() {
                 channels={data.channels}
                 days={days}
                 onChangeDays={setDays}
+                naverReport={data.naverReport || null}
+                onSaveNaverReport={saveNaverReport}
               />
             )}
             {tab === 'channels' && (

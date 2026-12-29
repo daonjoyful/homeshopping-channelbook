@@ -1,6 +1,11 @@
-import React, { useMemo } from 'react';
-import { Download, BarChart3, Search, AlertTriangle } from 'lucide-react';
-import type { ChannelItem, DailyAnalytics } from '../../types/domain';
+import React, { useMemo, useState } from 'react';
+import { Download, BarChart3, Search, AlertTriangle, Save } from 'lucide-react';
+import type {
+  ChannelItem,
+  DailyAnalytics,
+  NaverSearchReport,
+  NaverSearchRow,
+} from '../../types/domain';
 import { PROVIDERS } from '../../data/seed';
 
 interface Props {
@@ -8,9 +13,72 @@ interface Props {
   channels: ChannelItem[];
   days: number;
   onChangeDays: (days: 7 | 30 | 90) => void;
+  naverReport?: NaverSearchReport | null;
+  onSaveNaverReport?: (report: NaverSearchReport) => Promise<void>;
 }
 
-export default function AnalyticsTab({ analytics, channels, days, onChangeDays }: Props) {
+function parseNaverTable(raw: string): NaverSearchRow[] {
+  const rows: NaverSearchRow[] = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const cols = trimmed.includes('\t') ? trimmed.split('\t') : trimmed.split(',');
+    if (cols.length < 3) continue;
+    const label = cols[0].trim();
+    const clicks = Number(cols[1].replace(/[^0-9.]/g, '')) || 0;
+    const impressions = Number(cols[2].replace(/[^0-9.]/g, '')) || 0;
+    if (!label || (clicks === 0 && impressions === 0 && /검색어|페이지|클릭/.test(label))) continue;
+    const ctr =
+      cols[3] && /[0-9]/.test(cols[3])
+        ? Number(cols[3].replace(/[^0-9.]/g, ''))
+        : impressions > 0
+          ? Number(((clicks / impressions) * 100).toFixed(2))
+          : 0;
+    const avgRank = cols[4] ? Number(cols[4].replace(/[^0-9.]/g, '')) || undefined : undefined;
+    rows.push({ label, clicks, impressions, ctr, avgRank });
+  }
+  return rows.sort((a, b) => b.clicks - a.clicks || b.impressions - a.impressions);
+}
+
+export default function AnalyticsTab({
+  analytics,
+  channels,
+  days,
+  onChangeDays,
+  naverReport,
+  onSaveNaverReport,
+}: Props) {
+  const [naverBaseDate, setNaverBaseDate] = useState(
+    naverReport?.baseDate || new Date().toISOString().slice(0, 10)
+  );
+  const [naverRangeDays, setNaverRangeDays] = useState(naverReport?.rangeDays || 30);
+  const [naverQueriesText, setNaverQueriesText] = useState('');
+  const [naverPagesText, setNaverPagesText] = useState('');
+  const [savingNaver, setSavingNaver] = useState(false);
+
+  const handleSaveNaver = async () => {
+    if (!onSaveNaverReport) return;
+    setSavingNaver(true);
+    try {
+      const queries = naverQueriesText.trim()
+        ? parseNaverTable(naverQueriesText)
+        : naverReport?.queries || [];
+      const pages = naverPagesText.trim()
+        ? parseNaverTable(naverPagesText)
+        : naverReport?.pages || [];
+      await onSaveNaverReport({
+        baseDate: naverBaseDate,
+        rangeDays: naverRangeDays,
+        queries,
+        pages,
+        updatedAt: new Date().toISOString(),
+      });
+      setNaverQueriesText('');
+      setNaverPagesText('');
+    } finally {
+      setSavingNaver(false);
+    }
+  };
   const agg = useMemo(() => {
     let totalPv = 0;
     let totalUv = 0;
@@ -210,6 +278,117 @@ export default function AnalyticsTab({ analytics, channels, days, onChangeDays }
           })}
         </div>
       </div>
+
+      {/* Naver Search Advisor Paste Analyzer (Reference Pattern) */}
+      <section className="rounded-2xl border border-emerald-200 bg-white p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+              네이버 서치어드바이저 연동 분석기
+            </span>
+            <h3 className="mt-1 text-sm font-extrabold text-slate-900">
+              네이버 검색어 · 인기 페이지 붙여넣기 리포트 (Workers 0회)
+            </h3>
+            <p className="text-xs text-slate-500">
+              네이버 서치어드바이저 [리포트 → 검색어 / 인기 페이지] 표를 그대로 복사해 붙여넣으면 클릭·노출·CTR을 자동 집계해 KV에 저장합니다.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={naverBaseDate}
+              onChange={(e) => setNaverBaseDate(e.target.value)}
+              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+            />
+            <select
+              value={naverRangeDays}
+              onChange={(e) => setNaverRangeDays(Number(e.target.value))}
+              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold"
+            >
+              <option value={7}>최근 7일</option>
+              <option value={30}>최근 30일</option>
+              <option value={90}>최근 90일</option>
+            </select>
+            <button
+              type="button"
+              disabled={savingNaver}
+              onClick={handleSaveNaver}
+              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {savingNaver ? '분석 저장 중...' : '리포트 분석·저장'}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              상위 검색어 표 붙여넣기 (형식: 검색어, 클릭수, 노출수, CTR)
+            </label>
+            <textarea
+              rows={3}
+              value={naverQueriesText}
+              onChange={(e) => setNaverQueriesText(e.target.value)}
+              placeholder="KT 현대홈쇼핑 채널번호, 42, 380, 11.05"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 p-2.5 text-xs font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              인기 페이지 표 붙여넣기 (형식: URL/경로, 클릭수, 노출수, CTR)
+            </label>
+            <textarea
+              rows={3}
+              value={naverPagesText}
+              onChange={(e) => setNaverPagesText(e.target.value)}
+              placeholder="/channels, 85, 620, 13.71"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 p-2.5 text-xs font-mono"
+            />
+          </div>
+        </div>
+
+        {naverReport && (naverReport.queries.length > 0 || naverReport.pages.length > 0) && (
+          <div className="grid gap-4 md:grid-cols-2 pt-2 border-t border-slate-100">
+            <div>
+              <h4 className="text-xs font-extrabold text-slate-800 mb-2">
+                저장된 네이버 상위 검색어 ({naverReport.baseDate} · {naverReport.rangeDays}일)
+              </h4>
+              <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                {naverReport.queries.slice(0, 12).map((q, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 text-xs"
+                  >
+                    <span className="font-bold text-slate-800 truncate">{q.label}</span>
+                    <span className="shrink-0 tabular-nums text-slate-600">
+                      클릭 <strong className="text-emerald-700">{q.clicks}</strong> · 노출{' '}
+                      {q.impressions} · CTR {q.ctr}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h4 className="text-xs font-extrabold text-slate-800 mb-2">저장된 네이버 인기 페이지</h4>
+              <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                {naverReport.pages.slice(0, 12).map((p, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 text-xs"
+                  >
+                    <span className="font-mono text-slate-800 truncate">{p.label}</span>
+                    <span className="shrink-0 tabular-nums text-slate-600">
+                      클릭 <strong className="text-sky-700">{p.clicks}</strong> · 노출{' '}
+                      {p.impressions} · CTR {p.ctr}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Channel Conversion Table */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5">

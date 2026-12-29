@@ -220,6 +220,46 @@ export default function DashboardTab({
         onGoChannels={() => onNavigateTab('channels')}
       />
 
+      {/* Ops & Automation Status Panel (Reference Pattern) */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-900">운영 · 자동화 · 애드센스 엔드포인트 현황</h3>
+            <p className="text-xs text-slate-500">
+              GitHub Actions 매일 2회(06:30 / 15:30 KST) 자동 EPG 수집·배포 및 공개 엔드포인트 빠른 확인
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('seo-audit')}
+            className="rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-700 cursor-pointer"
+          >
+            ⚡ 14항목 라이브 점검 →
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          {[
+            { label: 'ads.txt (애드센스)', href: '/ads.txt' },
+            { label: 'sitemap.xml (30 URL)', href: '/sitemap.xml' },
+            { label: 'rss.xml (네이버 RSS)', href: '/rss.xml' },
+            { label: 'robots.txt', href: '/robots.txt' },
+            { label: '정적 EPG JSON (252건)', href: '/data/schedules.json' },
+            { label: '서비스 소개 (/about)', href: '/about' },
+            { label: '개인정보처리방침 (/privacy)', href: '/privacy' },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-bold text-slate-700 hover:border-rose-300 hover:text-rose-700 transition"
+            >
+              {item.label} ↗
+            </a>
+          ))}
+        </div>
+      </div>
+
       {/* 14-day Trend Bar Chart */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex items-center justify-between mb-4">

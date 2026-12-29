@@ -13,27 +13,49 @@ import { getSiteSettings, saveSiteSettings } from '../../../lib/storage';
 export const GET: APIRoute = async ({ request, locals }) => {
   const kv = locals.runtime?.env?.HOMESHOPPING_KV;
   const authenticated = await verifyAdminSession(request, kv);
-  return new Response(JSON.stringify({ authenticated }), {
-    headers: { 'Content-Type': 'application/json' },
-  });
+  const settings = authenticated ? await getSiteSettings(kv) : null;
+  return new Response(
+    JSON.stringify({
+      authenticated,
+      username: settings?.adminUsername || 'admin',
+    }),
+    {
+      headers: { 'Content-Type': 'application/json' },
+    }
+  );
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {
   const kv = locals.runtime?.env?.HOMESHOPPING_KV;
   const envPassword = locals.runtime?.env?.ADMIN_PASSWORD;
-  const body = (await request.json().catch(() => ({}))) as { password?: string };
+  const body = (await request.json().catch(() => ({}))) as {
+    username?: string;
+    password?: string;
+  };
+  const inputUsername = (body.username || '').trim();
   const inputPassword = (body.password || '').trim();
 
   if (!inputPassword) {
-    return new Response(JSON.stringify({ ok: false, error: '비밀번호를 입력해 주세요.' }), {
+    return new Response(JSON.stringify({ ok: false, error: '아이디와 비밀번호를 입력해 주세요.' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
     });
   }
 
   const settings = await getSiteSettings(kv);
-  let valid = false;
+  const expectedUsername = (settings.adminUsername || 'admin').trim();
 
+  if (inputUsername && inputUsername !== expectedUsername) {
+    return new Response(
+      JSON.stringify({ ok: false, error: '아이디 또는 비밀번호가 올바르지 않습니다.' }),
+      {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  let valid = false;
   if (settings.adminPasswordHash) {
     valid = await verifyPassword(inputPassword, settings.adminPasswordHash);
   } else {
@@ -42,7 +64,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   if (!valid) {
     return new Response(
-      JSON.stringify({ ok: false, error: '비밀번호가 올바르지 않습니다.' }),
+      JSON.stringify({ ok: false, error: '아이디 또는 비밀번호가 올바르지 않습니다.' }),
       {
         status: 401,
         headers: { 'Content-Type': 'application/json' },
@@ -51,7 +73,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const { cookie } = await createAdminSession(kv);
-  return new Response(JSON.stringify({ ok: true }), {
+  return new Response(JSON.stringify({ ok: true, username: expectedUsername }), {
     status: 200,
     headers: {
       'Content-Type': 'application/json',

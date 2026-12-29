@@ -186,7 +186,24 @@ export interface SiteSettings {
   defaultOgImage: string;
   monetization: MonetizationSettings;
   analyticsIntegration: AnalyticsIntegrationSettings;
+  adminUsername?: string;
   adminPasswordHash?: string;
+  updatedAt: string;
+}
+
+export interface NaverSearchRow {
+  label: string;
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  avgRank?: number;
+}
+
+export interface NaverSearchReport {
+  baseDate: string;
+  rangeDays: number;
+  queries: NaverSearchRow[];
+  pages: NaverSearchRow[];
   updatedAt: string;
 }
 

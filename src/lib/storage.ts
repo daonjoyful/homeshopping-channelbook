@@ -4,6 +4,7 @@ import type {
   DailyAnalytics,
   GuideData,
   IndexingLog,
+  NaverSearchReport,
   ScheduleItem,
   SeoData,
   SiteSettings,
@@ -24,6 +25,7 @@ const KV_KEYS = {
   GUIDES: 'guides:data',
   SEO: 'seo:data',
   SETTINGS: 'settings:data',
+  NAVER_REPORT: 'analytics:naver_report',
   ANALYTICS_INDEX: 'analytics:index',
   ANALYTICS_DAY_PREFIX: 'analytics:daily:',
 } as const;
@@ -163,6 +165,25 @@ export async function saveSiteSettings(
     ...settings,
     updatedAt: new Date().toISOString(),
   });
+}
+
+// === Naver Search Advisor Report (Reference Paste Analyzer) ===
+export async function getNaverSearchReport(
+  kv?: KVNamespace
+): Promise<NaverSearchReport | null> {
+  return readJson<NaverSearchReport | null>(kv, KV_KEYS.NAVER_REPORT, null);
+}
+
+export async function saveNaverSearchReport(
+  kv: KVNamespace | undefined,
+  report: NaverSearchReport
+): Promise<NaverSearchReport> {
+  const saved: NaverSearchReport = {
+    ...report,
+    updatedAt: new Date().toISOString(),
+  };
+  await writeJson(kv, KV_KEYS.NAVER_REPORT, saved);
+  return saved;
 }
 
 // === Analytics (Daily Aggregated KV Keys) ===

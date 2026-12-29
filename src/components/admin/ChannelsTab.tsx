@@ -99,6 +99,22 @@ export default function ChannelsTab({
     setSelectedId(next[0]?.id || '');
   };
 
+  const handleBulkVerifyToday = async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const updated = channelList.map((ch) => ({
+      ...ch,
+      updatedAt: today,
+      numbers: ch.numbers.map((n) => ({ ...n, verifiedAt: today })),
+    }));
+    setChannelList(updated);
+    setSaving(true);
+    try {
+      await onSaveChannels(updated);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSaveAllChannels = async () => {
     setSaving(true);
     try {
@@ -218,7 +234,15 @@ export default function ChannelsTab({
         </div>
 
         {subTab === 'channels' ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleBulkVerifyToday}
+              className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+            >
+              ✓ 전체 {channelList.length}개 당월 일괄 검수
+            </button>
             <button
               type="button"
               onClick={addNewChannel}
