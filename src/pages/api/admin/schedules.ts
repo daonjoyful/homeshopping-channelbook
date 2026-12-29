@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+export const prerender = false;
 import { verifyAdminSession } from '../../../lib/auth';
 import { saveSchedules } from '../../../lib/storage';
 import type { ScheduleItem } from '../../../types/domain';

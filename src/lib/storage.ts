@@ -9,6 +9,7 @@ import type {
   SiteSettings,
 } from '../types/domain';
 import {
+  LIVE_SCHEDULE_FEED,
   PROVIDERS,
   SEED_CHANNELS,
   SEED_GUIDES,
@@ -78,7 +79,11 @@ export async function getChannelBySlug(
 
 // === Schedules ===
 export async function getSchedules(kv?: KVNamespace): Promise<ScheduleItem[]> {
-  const list = await readJson<ScheduleItem[]>(kv, KV_KEYS.SCHEDULES, SEED_SCHEDULES);
+  const defaultList =
+    LIVE_SCHEDULE_FEED.items && LIVE_SCHEDULE_FEED.items.length > 0
+      ? LIVE_SCHEDULE_FEED.items
+      : SEED_SCHEDULES;
+  const list = await readJson<ScheduleItem[]>(kv, KV_KEYS.SCHEDULES, defaultList);
   return list.sort((a, b) => a.startTime.localeCompare(b.startTime));
 }
 

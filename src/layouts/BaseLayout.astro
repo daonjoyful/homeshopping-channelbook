@@ -265,8 +265,8 @@ const websiteJsonLd = {
       </div>
     </footer>
 
-    <!-- Client Behavior: Senior Mode, Mobile Drawer, Lightweight Pageview Tracking -->
-    <script is:inline define:vars={{ currentPath: path }}>
+    <!-- Client Behavior: Senior Mode & Mobile Drawer (Zero Cloudflare Workers Calls) -->
+    <script is:inline>
       (function () {
         const toggleBtn = document.getElementById('senior-mode-toggle');
         const toggleLabel = document.getElementById('senior-mode-label');
@@ -289,12 +289,6 @@ const websiteJsonLd = {
               localStorage.setItem('hscb_senior_mode', next ? 'true' : 'false');
             } catch (e) {}
             syncSeniorLabel();
-            try {
-              navigator.sendBeacon(
-                '/api/analytics/event',
-                new Blob([JSON.stringify({ type: 'senior_mode' })], { type: 'application/json' })
-              );
-            } catch (e) {}
           });
         }
 
@@ -302,23 +296,6 @@ const websiteJsonLd = {
         const menu = document.getElementById('mobile-menu');
         if (menuBtn && menu) {
           menuBtn.addEventListener('click', () => menu.classList.toggle('hidden'));
-        }
-
-        // Pageview event (skip admin paths)
-        if (!currentPath.startsWith('/admin')) {
-          try {
-            const payload = JSON.stringify({ type: 'pageview', path: currentPath });
-            if (navigator.sendBeacon) {
-              navigator.sendBeacon('/api/analytics/event', new Blob([payload], { type: 'application/json' }));
-            } else {
-              fetch('/api/analytics/event', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: payload,
-                keepalive: true,
-              }).catch(() => {});
-            }
-          } catch (e) {}
         }
       })();
     </script>

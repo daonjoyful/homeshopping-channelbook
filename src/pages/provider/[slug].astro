@@ -5,6 +5,10 @@ import { PROVIDERS } from '../../data/seed';
 import { getChannels, getSeoData, getSiteSettings } from '../../lib/storage';
 import type { ProviderSlug } from '../../types/domain';
 
+export function getStaticPaths() {
+  return PROVIDERS.map((p) => ({ params: { slug: p.slug } }));
+}
+
 const slug = Astro.params.slug as ProviderSlug;
 const providerInfo = PROVIDERS.find((p) => p.slug === slug);
 if (!providerInfo) {

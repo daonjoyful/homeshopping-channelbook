@@ -4,8 +4,12 @@ import AppQrCard from '../../components/AppQrCard';
 import DiscountCalculator from '../../components/DiscountCalculator';
 import ScheduleExplorer from '../../components/ScheduleExplorer';
 import AdSlot from '../../components/AdSlot.astro';
-import { PROVIDERS } from '../../data/seed';
+import { LIVE_SCHEDULE_FEED, PROVIDERS, SEED_CHANNELS } from '../../data/seed';
 import { getChannels, getSchedules, getSeoData, getSiteSettings } from '../../lib/storage';
+
+export function getStaticPaths() {
+  return SEED_CHANNELS.filter((c) => c.active).map((c) => ({ params: { slug: c.slug } }));
+}
 
 const slug = Astro.params.slug || '';
 const kv = Astro.locals.runtime?.env?.HOMESHOPPING_KV;
@@ -184,6 +188,8 @@ const jsonLd = [
           schedules={channelSchedules}
           channels={channels}
           fixedChannelSlug={channel.slug}
+          syncedAt={LIVE_SCHEDULE_FEED.syncedAt}
+          scheduleDate={LIVE_SCHEDULE_FEED.date}
         />
       ) : (
         <div class="rounded-2xl bg-slate-50 p-6 text-center">
@@ -288,27 +294,4 @@ const jsonLd = [
       </div>
     </section>
   </div>
-
-  <!-- Record channel_view event -->
-  <script is:inline define:vars={{ chSlug: channel.slug }}>
-    try {
-      navigator.sendBeacon(
-        '/api/analytics/event',
-        new Blob([JSON.stringify({ type: 'channel_view', channelSlug: chSlug })], {
-          type: 'application/json',
-        })
-      );
-      document.querySelectorAll('[data-track-outbound]').forEach((el) => {
-        el.addEventListener('click', () => {
-          const target = el.getAttribute('data-track-outbound');
-          navigator.sendBeacon(
-            '/api/analytics/event',
-            new Blob([JSON.stringify({ type: 'outbound_click', channelSlug: chSlug, target })], {
-              type: 'application/json',
-            })
-          );
-        });
-      });
-    } catch (e) {}
-  </script>
 </BaseLayout>

@@ -107,6 +107,14 @@ export default function AnalyticsTab({ analytics, channels, days, onChangeDays }
 
   return (
     <div className="space-y-6">
+      <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 text-xs text-slate-700 leading-relaxed">
+        <strong className="text-sky-900">Cloudflare Workers 일일 한도 보호 모드 적용 중:</strong>{' '}
+        다른 운영 사이트의 Workers 한도를 보호하기 위해 일반 방문자 페이지뷰의 자체 Worker 호출을 중단했습니다.
+        실시간 방문자·클릭 통계는 <strong>[콘텐츠·수익화·설정]</strong> 탭에서{' '}
+        <strong>GA4 측정 ID</strong> 또는 <strong>Cloudflare Web Analytics 토큰</strong>을 입력해{' '}
+        <strong>Workers 요청 0회</strong>로 무제한 무료 집계하세요.
+      </div>
+
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex items-center gap-2">

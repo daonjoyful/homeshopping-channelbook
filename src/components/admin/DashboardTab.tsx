@@ -11,6 +11,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type { ChannelItem, DailyAnalytics, ScheduleItem, SeoData } from '../../types/domain';
+import { LIVE_SCHEDULE_FEED } from '../../data/seed';
 
 interface Props {
   channels: ChannelItem[];
@@ -88,6 +89,31 @@ export default function DashboardTab({
 
   return (
     <div className="space-y-6">
+      {/* Zero-Worker Quota Shield & Daily Schedule Sync Banner */}
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <span className="inline-flex rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+            Workers 0회 절약 모드 활성
+          </span>
+          <p className="mt-1 text-sm font-extrabold text-slate-900">
+            사용자 28개 전 페이지 정적 CDN 서빙 · 편성표 GitHub Actions 매일 자동 동기화
+          </p>
+          <p className="text-xs text-slate-600">
+            최신 편성 동기화: <strong>{LIVE_SCHEDULE_FEED.syncedAt}</strong> (
+            {LIVE_SCHEDULE_FEED.successChannels}/{LIVE_SCHEDULE_FEED.totalTrackedChannels}개 핵심 채널 · 총{' '}
+            {LIVE_SCHEDULE_FEED.totalItems}건) — 일반 방문자·검색봇 Workers 요청 0회
+          </p>
+        </div>
+        <a
+          href="/schedule"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 text-center"
+        >
+          최신 편성표 확인 →
+        </a>
+      </div>
+
       {/* KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">

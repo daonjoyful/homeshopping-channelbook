@@ -65,16 +65,30 @@ export interface ChannelItem {
 export interface ScheduleItem {
   id: string;
   channelSlug: string;
-  date: string; // YYYY-MM-DD or "TODAY" for evergreen demo items
+  date: string; // YYYY-MM-DD or "TODAY"
   startTime: string; // HH:MM
   endTime: string; // HH:MM
   title: string;
   category: '패션' | '뷰티' | '식품' | '가전' | '리빙' | '건강' | '여행/보험' | '기타';
-  price: number;
+  price?: number;
   appPrice?: number;
-  badge?: string; // e.g. "생방송", "신상품", "인기", "무료반품"
+  badge?: string; // e.g. "생방송 EPG", "T커머스 EPG", "추천"
   productUrl?: string;
   isLive?: boolean;
+}
+
+export interface LiveScheduleFeed {
+  date: string;
+  syncedAt: string;
+  syncedAtIso: string;
+  successChannels: number;
+  totalTrackedChannels: number;
+  totalItems: number;
+  channelStatus: Record<
+    string,
+    { name: string; status: string; count: number; updatedAt: string; error?: string }
+  >;
+  items: ScheduleItem[];
 }
 
 export interface ComparisonRow {

@@ -645,7 +645,7 @@ export default function ChannelsTab({
                 </select>
                 <input
                   type="number"
-                  value={item.price}
+                  value={item.price ?? 0}
                   onChange={(e) => updateSchedule(item.id, { price: Number(e.target.value) })}
                   className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs tabular-nums"
                 />

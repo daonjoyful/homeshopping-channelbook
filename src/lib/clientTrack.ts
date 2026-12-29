@@ -3,23 +3,24 @@ import type { AnalyticsEventPayload, ProviderSlug } from '../types/domain';
 const PROVIDER_STORAGE_KEY = 'hscb_selected_provider';
 const SENIOR_STORAGE_KEY = 'hscb_senior_mode';
 
+// Zero-Worker analytics helper:
+// Never sends requests to Cloudflare Workers/KV from public visitors (saves 100% of Workers quota).
+// If GA4 (gtag) is configured in Admin Settings, forwards custom events directly to GA4 for free.
 export function trackEvent(payload: AnalyticsEventPayload): void {
   if (typeof window === 'undefined') return;
   try {
-    const body = JSON.stringify(payload);
-    if (navigator.sendBeacon) {
-      const blob = new Blob([body], { type: 'application/json' });
-      navigator.sendBeacon('/api/analytics/event', blob);
-    } else {
-      fetch('/api/analytics/event', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-        keepalive: true,
-      }).catch(() => {});
+    const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+    if (typeof w.gtag === 'function') {
+      w.gtag('event', payload.type, {
+        channel_slug: payload.channelSlug,
+        provider: payload.provider,
+        platform: payload.platform,
+        target: payload.target,
+        search_term: payload.query,
+      });
     }
   } catch {
-    // ignore tracking failures
+    // ignore
   }
 }
 

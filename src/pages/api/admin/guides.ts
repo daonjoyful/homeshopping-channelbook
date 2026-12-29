@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+export const prerender = false;
 import { verifyAdminSession } from '../../../lib/auth';
 import { saveGuides } from '../../../lib/storage';
 import type { GuideData } from '../../../types/domain';

@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ScheduleExplorer from '../components/ScheduleExplorer';
 import AdSlot from '../components/AdSlot.astro';
+import { LIVE_SCHEDULE_FEED } from '../data/seed';
 import { getChannels, getSchedules, getSeoData, getSiteSettings } from '../lib/storage';
 
 const kv = Astro.locals.runtime?.env?.HOMESHOPPING_KV;
@@ -29,7 +30,13 @@ const activeChannels = channels.filter((c) => c.active);
       </p>
     </header>
 
-    <ScheduleExplorer client:load schedules={schedules} channels={activeChannels} />
+    <ScheduleExplorer
+      client:load
+      schedules={schedules}
+      channels={activeChannels}
+      syncedAt={LIVE_SCHEDULE_FEED.syncedAt}
+      scheduleDate={LIVE_SCHEDULE_FEED.date}
+    />
 
     <AdSlot settings={settings} position="inContent" />
 

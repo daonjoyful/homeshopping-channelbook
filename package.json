@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "sync:schedules": "node scripts/sync-schedules.mjs",
+    "build": "astro build && node scripts/lock-routes.mjs",
     "preview": "wrangler pages dev ./dist",
     "check": "astro check"
   },
