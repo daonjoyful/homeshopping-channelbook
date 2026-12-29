@@ -1148,7 +1148,7 @@ Sitemap: https://homeshopping.dailylife137.com/sitemap.xml`,
   indexNowKey: 'hscb9a7f2e4c81d6b3a0e5f7c2d9a4b8',
   googleVerification: 'IAMs_YeZRiIuwtj79bsJ_9QH9g4sCKp0LaX5wGuoMZo',
   naverVerification: 'f243f9ae35f769a9b5355f8f5f8fe686c9a9cdec',
-  bingVerification: '',
+  bingVerification: '01B91F1A7AA645FF17AC6E9E04E69EE4',
   pages: [
     {
       path: '/',
