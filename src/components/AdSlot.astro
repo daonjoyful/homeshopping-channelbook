@@ -1,0 +1,65 @@
+---
+import type { SiteSettings } from '../types/domain';
+
+interface Props {
+  settings: SiteSettings;
+  position: 'header' | 'inContent' | 'footer' | 'affiliate';
+}
+
+const { settings, position } = Astro.props;
+const m = settings.monetization;
+
+const showAffiliate = position === 'affiliate' && m.affiliateBannerEnabled;
+const showAdsense =
+  position !== 'affiliate' &&
+  m.adsEnabled &&
+  ((position === 'header' && m.headerSlotEnabled) ||
+    (position === 'inContent' && m.inContentSlotEnabled) ||
+    (position === 'footer' && m.footerSlotEnabled));
+
+const slotId =
+  position === 'header'
+    ? m.headerSlotId
+    : position === 'inContent'
+      ? m.inContentSlotId
+      : m.footerSlotId;
+---
+
+{showAffiliate && (
+  <aside class="no-print my-6 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 p-4 sm:p-5 shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <span class="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">
+          알뜰 쇼핑 팁
+        </span>
+        <p class="mt-1.5 text-base font-bold text-slate-900">{m.affiliateBannerTitle}</p>
+        <p class="mt-0.5 text-sm text-slate-600">{m.affiliateBannerDesc}</p>
+      </div>
+      <a
+        href={m.affiliateBannerUrl || '/apps'}
+        class="inline-flex shrink-0 items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 transition"
+      >
+        혜택 확인하기 →
+      </a>
+    </div>
+  </aside>
+)}
+
+{showAdsense && (
+  <div class="no-print my-6 flex justify-center">
+    {m.adsenseClientId && slotId ? (
+      <ins
+        class="adsbygoogle block w-full"
+        style="display:block"
+        data-ad-client={m.adsenseClientId}
+        data-ad-slot={slotId}
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      />
+    ) : (
+      <div class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-100/70 px-4 py-5 text-center text-xs text-slate-500">
+        [광고 슬롯: {position}] 관리자 &gt; 사이트 설정에서 애드센스 Client ID와 Slot ID를 입력하면 자동 노출됩니다.
+      </div>
+    )}
+  </div>
+)}

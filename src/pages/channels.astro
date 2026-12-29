@@ -1,0 +1,112 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PrintableChannelSheet from '../components/PrintableChannelSheet';
+import { PROVIDERS } from '../data/seed';
+import { getChannels, getSeoData, getSiteSettings } from '../lib/storage';
+
+const kv = Astro.locals.runtime?.env?.HOMESHOPPING_KV;
+const [channels, seo, settings] = await Promise.all([
+  getChannels(kv),
+  getSeoData(kv),
+  getSiteSettings(kv),
+]);
+
+const activeChannels = channels.filter((c) => c.active);
+const getNum = (ch: (typeof activeChannels)[0], p: string) =>
+  ch.numbers.find((n) => n.provider === p)?.number || '-';
+---
+
+<BaseLayout path="/channels" settings={settings} seo={seo}>
+  <div class="space-y-10">
+    <!-- Header -->
+    <div class="no-print space-y-2">
+      <span class="inline-flex rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white">
+        전국 17개 전 채널 통합 비교
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-950">
+        홈쇼핑·T커머스 통신사별 채널번호 총정리
+      </h1>
+      <p class="text-sm sm:text-base text-slate-600">
+        KT 지니TV, SK B tv, LG U+tv, KT스카이라이프 및 지역 케이블 채널번호를 한 표에서 비교하고, 아래에서 냉장고 부착용 큰 글씨 번호표를 무료 인쇄·저장하세요.
+      </p>
+
+      <div class="flex flex-wrap gap-2 pt-2">
+        {PROVIDERS.map((p) => (
+          <a
+            href={`/provider/${p.slug}`}
+            class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-rose-400 hover:text-rose-600 transition"
+          >
+            {p.shortName} 전용 페이지 →
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <!-- Full Comparison Table -->
+    <section class="no-print rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h2 class="text-lg font-extrabold text-slate-900">17개 채널 × 유료방송 플랫폼 전체 번호표</h2>
+        <span class="text-xs text-slate-500">채널명을 누르면 편성표·앱설치 상세로 이동</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[740px] border-collapse text-sm">
+          <thead>
+            <tr class="border-b-2 border-slate-900 bg-slate-50 text-xs font-extrabold text-slate-700">
+              <th class="p-3 text-left">구분</th>
+              <th class="p-3 text-left">채널명</th>
+              <th class="p-3 text-center">KT 지니TV</th>
+              <th class="p-3 text-center">SK B tv</th>
+              <th class="p-3 text-center">LG U+tv</th>
+              <th class="p-3 text-center">스카이라이프</th>
+              <th class="p-3 text-center">지역 케이블</th>
+              <th class="p-3 text-center">고객센터</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            {activeChannels.map((ch) => (
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="p-3">
+                  <span
+                    class={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                      ch.type === 'tv'
+                        ? 'bg-rose-50 text-rose-700'
+                        : 'bg-indigo-50 text-indigo-700'
+                    }`}
+                  >
+                    {ch.type === 'tv' ? 'TV홈쇼핑' : 'T커머스'}
+                  </span>
+                </td>
+                <td class="p-3 font-extrabold text-slate-900">
+                  <a href={`/channel/${ch.slug}`} class="hover:text-rose-600 underline-offset-2 hover:underline">
+                    {ch.name}
+                  </a>
+                </td>
+                <td class="p-3 text-center font-black text-slate-900 tabular-nums">{getNum(ch, 'kt')}번</td>
+                <td class="p-3 text-center font-black text-slate-900 tabular-nums">{getNum(ch, 'sk')}번</td>
+                <td class="p-3 text-center font-black text-slate-900 tabular-nums">{getNum(ch, 'lg')}번</td>
+                <td class="p-3 text-center font-black text-slate-900 tabular-nums">{getNum(ch, 'skylife')}번</td>
+                <td class="p-3 text-center text-xs font-semibold text-slate-600 tabular-nums">
+                  {getNum(ch, 'cable')}번
+                </td>
+                <td class="p-3 text-center text-xs font-bold text-slate-700 tabular-nums">
+                  <a href={`tel:${ch.support.customerCenter.replace(/[^0-9]/g, '')}`} class="hover:text-rose-600">
+                    {ch.support.customerCenter}
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Differentiated Feature: Printable & PNG-downloadable Big-Font Channel Sheet -->
+    <PrintableChannelSheet
+      client:load
+      channels={activeChannels}
+      providers={PROVIDERS}
+      siteName={settings.siteName}
+    />
+  </div>
+</BaseLayout>

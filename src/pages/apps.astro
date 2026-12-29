@@ -1,0 +1,103 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AppQrCard from '../components/AppQrCard';
+import AdSlot from '../components/AdSlot.astro';
+import { getChannels, getSeoData, getSiteSettings } from '../lib/storage';
+
+const kv = Astro.locals.runtime?.env?.HOMESHOPPING_KV;
+const [channels, seo, settings] = await Promise.all([
+  getChannels(kv),
+  getSeoData(kv),
+  getSiteSettings(kv),
+]);
+
+const activeChannels = channels.filter((c) => c.active);
+const uniqueAppChannels = activeChannels.filter((c) => !c.app.sharedWithParent);
+const sharedAppChannels = activeChannels.filter((c) => Boolean(c.app.sharedWithParent));
+---
+
+<BaseLayout path="/apps" settings={settings} seo={seo}>
+  <div class="space-y-8">
+    <header class="rounded-3xl bg-gradient-to-r from-emerald-900 to-teal-800 p-6 sm:p-8 text-white shadow-lg">
+      <span class="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-emerald-100">
+        안드로이드 · 아이폰 공식 스토어 안전 연결
+      </span>
+      <h1 class="mt-2.5 text-2xl sm:text-3xl font-black">
+        국내 17개 홈쇼핑 공식 앱 다운로드 &amp; 설치 방법
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-emerald-50/90 max-w-3xl">
+        문자 링크(APK)는 스미싱 위험이 있어 위험합니다. 아래 공식 Google Play / App Store 버튼 또는 PC 화면의 QR코드를 스마트폰 카메라로 비춰 안전하게 설치하고 5~10% 앱 할인을 받으세요.
+      </p>
+    </header>
+
+    <!-- Quick Senior-friendly Guide -->
+    <section class="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 shadow-xs">
+      <h2 class="text-lg font-extrabold text-slate-900">처음 앱을 설치하시는 분을 위한 3가지 핵심 팁</h2>
+      <div class="mt-4 grid gap-4 md:grid-cols-3 text-sm">
+        <div class="rounded-2xl bg-slate-50 p-4 border border-slate-100">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">
+            1
+          </span>
+          <h3 class="mt-2 font-extrabold text-slate-900">PC라면 QR코드에 카메라만 비추세요</h3>
+          <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+            스마트폰 카메라를 켜고 아래 QR코드를 비추면 노란 링크가 뜹니다. 그 링크를 누르면 바로 공식 설치 화면으로 이동합니다.
+          </p>
+        </div>
+        <div class="rounded-2xl bg-slate-50 p-4 border border-slate-100">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">
+            2
+          </span>
+          <h3 class="mt-2 font-extrabold text-slate-900">카카오·네이버 간편가입 활용</h3>
+          <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+            아이디·비밀번호를 새로 외울 필요 없이 [카카오로 시작하기]를 누르면 1분 만에 회원가입과 첫 구매 쿠폰 발급이 끝납니다.
+          </p>
+        </div>
+        <div class="rounded-2xl bg-slate-50 p-4 border border-slate-100">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">
+            3
+          </span>
+          <h3 class="mt-2 font-extrabold text-slate-900">플러스 채널은 본사 통합 앱 1개로!</h3>
+          <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+            CJ온스타일 플러스·GS마이샵·현대+Shop·롯데OneTV·NS샵플러스는 별도 앱 없이 기존 본사 앱 하나로 편성표·주문 모두 가능합니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <AdSlot settings={settings} position="affiliate" />
+
+    <!-- Individual Official App Cards with Scannable QR -->
+    <section class="space-y-5">
+      <h2 class="text-xl font-extrabold text-slate-900">
+        독립 공식 앱 12종 원클릭 다운로드 &amp; QR코드
+      </h2>
+      <div class="space-y-5">
+        {uniqueAppChannels.map((ch) => (
+          <AppQrCard client:visible channel={ch} compact={true} />
+        ))}
+      </div>
+    </section>
+
+    <!-- Shared T-Commerce Apps -->
+    <section class="rounded-3xl border border-indigo-200 bg-indigo-50/60 p-5 sm:p-7">
+      <h2 class="text-lg font-extrabold text-slate-900">
+        본사 통합 앱을 함께 사용하는 T커머스 5개 채널
+      </h2>
+      <p class="mt-1 text-sm text-slate-600">
+        아래 5개 T커머스 채널은 별도의 앱을 깔 필요 없이 본사 공식 앱 내 [편성표 / 플러스] 메뉴에서 동일하게 주문할 수 있습니다.
+      </p>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {sharedAppChannels.map((ch) => (
+          <a
+            href={`/channel/${ch.slug}#app-install`}
+            class="rounded-2xl border border-indigo-200 bg-white p-4 hover:shadow-xs transition"
+          >
+            <p class="text-base font-extrabold text-slate-900">{ch.name}</p>
+            <p class="mt-1 text-xs font-bold text-indigo-700">사용 앱: {ch.app.appName}</p>
+            <p class="mt-1 text-xs text-slate-500">{ch.app.sharedWithParent}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

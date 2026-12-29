@@ -1,0 +1,99 @@
+import type { APIRoute } from 'astro';
+import {
+  createAdminSession,
+  destroyAdminSession,
+  getDefaultAdminPassword,
+  hashPassword,
+  verifyAdminSession,
+  verifyPassword,
+} from '../../../lib/auth';
+import { getSiteSettings, saveSiteSettings } from '../../../lib/storage';
+
+export const GET: APIRoute = async ({ request, locals }) => {
+  const kv = locals.runtime?.env?.HOMESHOPPING_KV;
+  const authenticated = await verifyAdminSession(request, kv);
+  return new Response(JSON.stringify({ authenticated }), {
+    headers: { 'Content-Type': 'application/json' },
+  });
+};
+
+export const POST: APIRoute = async ({ request, locals }) => {
+  const kv = locals.runtime?.env?.HOMESHOPPING_KV;
+  const envPassword = locals.runtime?.env?.ADMIN_PASSWORD;
+  const body = (await request.json().catch(() => ({}))) as { password?: string };
+  const inputPassword = (body.password || '').trim();
+
+  if (!inputPassword) {
+    return new Response(JSON.stringify({ ok: false, error: '비밀번호를 입력해 주세요.' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  const settings = await getSiteSettings(kv);
+  let valid = false;
+
+  if (settings.adminPasswordHash) {
+    valid = await verifyPassword(inputPassword, settings.adminPasswordHash);
+  } else {
+    valid = inputPassword === getDefaultAdminPassword(envPassword);
+  }
+
+  if (!valid) {
+    return new Response(
+      JSON.stringify({ ok: false, error: '비밀번호가 올바르지 않습니다.' }),
+      {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      }
+    );
+  }
+
+  const { cookie } = await createAdminSession(kv);
+  return new Response(JSON.stringify({ ok: true }), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'Set-Cookie': cookie,
+    },
+  });
+};
+
+export const PUT: APIRoute = async ({ request, locals }) => {
+  const kv = locals.runtime?.env?.HOMESHOPPING_KV;
+  const isAuthed = await verifyAdminSession(request, kv);
+  if (!isAuthed) {
+    return new Response(JSON.stringify({ ok: false, error: '인증이 필요합니다.' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  const body = (await request.json().catch(() => ({}))) as { newPassword?: string };
+  const nextPw = (body.newPassword || '').trim();
+  if (nextPw.length < 6) {
+    return new Response(
+      JSON.stringify({ ok: false, error: '새 비밀번호는 6자 이상이어야 합니다.' }),
+      { status: 400, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
+  const settings = await getSiteSettings(kv);
+  settings.adminPasswordHash = await hashPassword(nextPw);
+  await saveSiteSettings(kv, settings);
+
+  return new Response(JSON.stringify({ ok: true }), {
+    headers: { 'Content-Type': 'application/json' },
+  });
+};
+
+export const DELETE: APIRoute = async ({ request, locals }) => {
+  const kv = locals.runtime?.env?.HOMESHOPPING_KV;
+  const cookie = await destroyAdminSession(request, kv);
+  return new Response(JSON.stringify({ ok: true }), {
+    headers: {
+      'Content-Type': 'application/json',
+      'Set-Cookie': cookie,
+    },
+  });
+};

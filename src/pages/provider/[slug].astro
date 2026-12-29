@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import HomeFinder from '../../components/HomeFinder';
+import { PROVIDERS } from '../../data/seed';
+import { getChannels, getSeoData, getSiteSettings } from '../../lib/storage';
+import type { ProviderSlug } from '../../types/domain';
+
+const slug = Astro.params.slug as ProviderSlug;
+const providerInfo = PROVIDERS.find((p) => p.slug === slug);
+if (!providerInfo) {
+  return Astro.redirect('/channels');
+}
+
+const kv = Astro.locals.runtime?.env?.HOMESHOPPING_KV;
+const [channels, seo, settings] = await Promise.all([
+  getChannels(kv),
+  getSeoData(kv),
+  getSiteSettings(kv),
+]);
+
+const title = `${providerInfo.name} 홈쇼핑·T커머스 17개 채널번호 총정리 | ${settings.siteName}`;
+const description = `${providerInfo.name} TV홈쇼핑 7개사와 T커머스 10개사 전체 채널번호, 고객센터, 편성표 및 앱 설치 방법을 확인하세요.`;
+
+const itemListJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `${providerInfo.name} 홈쇼핑 채널번호 목록`,
+  itemListElement: channels
+    .filter((c) => c.active)
+    .map((c, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: `${c.name} (${c.numbers.find((n) => n.provider === slug)?.number || '-'}번)`,
+      url: `${settings.siteUrl.replace(/\/$/, '')}/channel/${c.slug}`,
+    })),
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={`/provider/${slug}`}
+  settings={settings}
+  seo={seo}
+  jsonLd={itemListJsonLd}
+>
+  <div class="space-y-6">
+    <nav class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+      <a href="/" class="hover:text-slate-900">홈</a>
+      <span>/</span>
+      <a href="/channels" class="hover:text-slate-900">채널번호표</a>
+      <span>/</span>
+      <span class="text-slate-900">{providerInfo.name}</span>
+    </nav>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span
+            class="inline-flex rounded-full px-3 py-1 text-xs font-bold text-white"
+            style={`background-color:${providerInfo.badgeColor}`}
+          >
+            {providerInfo.shortName} 전용 가이드
+          </span>
+          <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-950">
+            {providerInfo.name} 홈쇼핑 채널번호 (17개 전체)
+          </h1>
+          <p class="mt-1 text-sm text-slate-600">{providerInfo.description}</p>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-right">
+          <span class="block text-xs text-slate-500">{providerInfo.shortName} 고객센터</span>
+          <span class="text-lg font-black text-slate-900 tabular-nums">
+            {providerInfo.customerCenter}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <HomeFinder client:load channels={channels} providers={PROVIDERS} initialProvider={slug} />
+  </div>
+</BaseLayout>

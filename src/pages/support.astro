@@ -1,0 +1,103 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getChannels, getGuides, getSeoData, getSiteSettings } from '../lib/storage';
+
+const kv = Astro.locals.runtime?.env?.HOMESHOPPING_KV;
+const [channels, guides, seo, settings] = await Promise.all([
+  getChannels(kv),
+  getGuides(kv),
+  getSeoData(kv),
+  getSiteSettings(kv),
+]);
+
+const activeChannels = channels.filter((c) => c.active);
+---
+
+<BaseLayout path="/support" settings={settings} seo={seo}>
+  <div class="space-y-9">
+    <header class="space-y-2">
+      <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">
+        원터치 전화 연결 · 반품 규정 · 피싱 예방
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-950">
+        홈쇼핑 17개 채널 고객센터 &amp; 반품·교환 허브
+      </h1>
+      <p class="text-sm sm:text-base text-slate-600">
+        스마트폰에서는 번호를 누르면 바로 고객센터로 연결됩니다. 구매 후 반품 가능 기간과 홈쇼핑 사칭 스미싱 주의 수칙도 꼭 확인하세요.
+      </p>
+    </header>
+
+    <!-- Smishing Prevention Alert -->
+    <section class="rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 sm:p-7">
+      <h2 class="text-lg sm:text-xl font-extrabold text-amber-950">
+        홈쇼핑 사칭 문자·보이스피싱(스미싱) 예방 4대 수칙
+      </h2>
+      <ul class="mt-3.5 space-y-2.5 text-sm text-amber-950">
+        {guides.smishingChecklist.map((item, idx) => (
+          <li class="flex items-start gap-2.5">
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-600 text-xs font-bold text-white">
+              {idx + 1}
+            </span>
+            <span class="leading-relaxed">{item}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Customer Center & Return Policy Table -->
+    <section class="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 shadow-xs">
+      <h2 class="text-xl font-extrabold text-slate-900">17개 채널 고객센터 · ARS · 반품 기준 총정리</h2>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full min-w-[780px] border-collapse text-sm">
+          <thead>
+            <tr class="border-b-2 border-slate-900 bg-slate-50 text-left text-xs font-extrabold text-slate-700">
+              <th class="p-3">채널명</th>
+              <th class="p-3">대표 고객센터</th>
+              <th class="p-3">자동주문 ARS</th>
+              <th class="p-3 text-center">기본 반품기간</th>
+              <th class="p-3">반품·교환 요약</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            {activeChannels.map((ch) => (
+              <tr class="hover:bg-slate-50/70">
+                <td class="p-3 font-extrabold text-slate-900">
+                  <a href={`/channel/${ch.slug}`} class="hover:text-rose-600 hover:underline">
+                    {ch.name}
+                  </a>
+                </td>
+                <td class="p-3">
+                  <a
+                    href={`tel:${ch.support.customerCenter.replace(/[^0-9]/g, '')}`}
+                    class="inline-flex items-center rounded-lg bg-rose-50 px-2.5 py-1 text-sm font-black text-rose-700 hover:bg-rose-100 tabular-nums"
+                  >
+                    {ch.support.customerCenter}
+                  </a>
+                </td>
+                <td class="p-3 text-xs font-bold text-slate-700 tabular-nums">
+                  {ch.support.arsOrderPhone ? (
+                    <a
+                      href={`tel:${ch.support.arsOrderPhone.replace(/[^0-9]/g, '')}`}
+                      class="hover:text-slate-950"
+                    >
+                      {ch.support.arsOrderPhone}
+                    </a>
+                  ) : (
+                    '-'
+                  )}
+                </td>
+                <td class="p-3 text-center font-extrabold text-emerald-700 tabular-nums">
+                  {ch.support.returnPeriodDays}일
+                </td>
+                <td class="p-3 text-xs text-slate-600 leading-relaxed">
+                  <p>{ch.support.returnPolicySummary}</p>
+                  <p class="mt-0.5 text-amber-700">{ch.support.nonReturnableNote}</p>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

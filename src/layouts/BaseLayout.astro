@@ -1,0 +1,326 @@
+---
+import '../styles/global.css';
+import type { SeoData, SiteSettings } from '../types/domain';
+import AdSlot from '../components/AdSlot.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  path?: string;
+  settings: SiteSettings;
+  seo: SeoData;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  noIndex?: boolean;
+}
+
+const { title, description, path = '/', settings, seo, jsonLd, noIndex = false } = Astro.props;
+
+const pageSeo = seo.pages.find((p) => p.path === path);
+const finalTitle = pageSeo?.title || title || `${settings.siteName} - ${settings.tagline}`;
+const finalDesc = pageSeo?.description || description || settings.tagline;
+const baseUrl = (settings.siteUrl || Astro.url.origin).replace(/\/$/, '');
+const canonicalUrl = pageSeo?.canonical || `${baseUrl}${path === '/' ? '' : path}`;
+const ogImage = pageSeo?.ogImage || settings.defaultOgImage || '/og-default.svg';
+const absoluteOgImage = ogImage.startsWith('http') ? ogImage : `${baseUrl}${ogImage}`;
+const robotsValue = noIndex ? 'noindex,nofollow' : pageSeo?.robots || 'index,follow';
+
+const navLinks = [
+  { href: '/channels', label: '채널번호표' },
+  { href: '/schedule', label: '편성표' },
+  { href: '/apps', label: '앱 설치·다운로드' },
+  { href: '/guide/tcommerce-vs-homeshopping', label: 'T커머스 차이점' },
+  { href: '/support', label: '고객센터·반품' },
+];
+
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: settings.siteName,
+  url: baseUrl,
+  description: settings.tagline,
+};
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{finalTitle}</title>
+    <meta name="description" content={finalDesc} />
+    <meta name="robots" content={robotsValue} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content={settings.siteName} />
+    <meta property="og:title" content={finalTitle} />
+    <meta property="og:description" content={finalDesc} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={absoluteOgImage} />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={finalTitle} />
+    <meta name="twitter:description" content={finalDesc} />
+    <meta name="twitter:image" content={absoluteOgImage} />
+
+    <!-- Search Engine Ownership Verification -->
+    {seo.googleVerification && (
+      <meta name="google-site-verification" content={seo.googleVerification} />
+    )}
+    {seo.naverVerification && (
+      <meta name="naver-site-verification" content={seo.naverVerification} />
+    )}
+    {seo.bingVerification && <meta name="msvalidate.01" content={seo.bingVerification} />}
+
+    <!-- Pretendard Font -->
+    <link
+      rel="stylesheet"
+      as="style"
+      crossorigin
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd)} />
+    {jsonLdList.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
+
+    <!-- Conditional AdSense Script -->
+    {settings.monetization.adsEnabled && settings.monetization.adsenseClientId && (
+      <script
+        async
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${settings.monetization.adsenseClientId}`}
+        crossorigin="anonymous"
+      />
+    )}
+
+    <!-- Conditional GA4 -->
+    {settings.analyticsIntegration.ga4MeasurementId && (
+      <>
+        <script
+          async
+          src={`https://www.googletagmanager.com/gtag/js?id=${settings.analyticsIntegration.ga4MeasurementId}`}
+        />
+        <script
+          is:inline
+          define:vars={{ gaId: settings.analyticsIntegration.ga4MeasurementId }}
+        >
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', gaId);
+        </script>
+      </>
+    )}
+
+    <!-- Conditional Cloudflare Web Analytics -->
+    {settings.analyticsIntegration.cloudflareBeaconToken && (
+      <script
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={`{"token": "${settings.analyticsIntegration.cloudflareBeaconToken}"}`}
+      />
+    )}
+
+    <!-- Senior Mode Pre-hydration to prevent flash -->
+    <script is:inline>
+      try {
+        if (localStorage.getItem('hscb_senior_mode') === 'true') {
+          document.documentElement.setAttribute('data-senior-mode', 'true');
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
+    <!-- Top Utility & Navigation Bar -->
+    <header class="no-print sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+      <div class="mx-auto max-w-6xl px-4">
+        <div class="flex h-16 items-center justify-between gap-3">
+          <a href="/" class="flex items-center gap-2.5 group shrink-0">
+            <img src="/favicon.svg" alt="" class="h-9 w-9 rounded-xl shadow-xs" />
+            <div>
+              <span class="block text-lg font-extrabold tracking-tight text-slate-900 group-hover:text-rose-600 transition">
+                {settings.siteName}
+              </span>
+              <span class="hidden sm:block text-[11px] font-medium text-slate-500 -mt-0.5">
+                전국 17개 홈쇼핑·T커머스 가이드
+              </span>
+            </div>
+          </a>
+
+          <nav class="hidden md:flex items-center gap-1" aria-label="주 메뉴">
+            {navLinks.map((item) => {
+              const active = path === item.href || (item.href !== '/' && path.startsWith(item.href));
+              return (
+                <a
+                  href={item.href}
+                  class={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                    active
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </nav>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="senior-mode-toggle"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-rose-400 hover:text-rose-700 transition cursor-pointer"
+              title="부모님·어르신용 큰 글씨로 보기"
+            >
+              <span aria-hidden="true">가+</span>
+              <span id="senior-mode-label">큰 글씨</span>
+            </button>
+            <button
+              id="mobile-menu-btn"
+              type="button"
+              class="md:hidden inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100"
+              aria-label="메뉴 열기"
+            >
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <nav id="mobile-menu" class="hidden md:hidden pb-3 pt-1 border-t border-slate-100" aria-label="모바일 메뉴">
+          <div class="grid grid-cols-2 gap-1.5">
+            {navLinks.map((item) => (
+              <a
+                href={item.href}
+                class={`rounded-lg px-3 py-2.5 text-sm font-semibold text-center ${
+                  path === item.href
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
+      <AdSlot settings={settings} position="header" />
+      <slot />
+      <AdSlot settings={settings} position="footer" />
+    </main>
+
+    <!-- Footer -->
+    <footer class="no-print mt-12 border-t border-slate-200 bg-slate-900 text-slate-300">
+      <div class="mx-auto max-w-6xl px-4 py-10">
+        <div class="grid gap-8 md:grid-cols-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <img src="/favicon.svg" alt="" class="h-7 w-7 rounded-lg" />
+              <span class="text-base font-extrabold text-white">{settings.siteName}</span>
+            </div>
+            <p class="mt-3 text-sm text-slate-400 leading-relaxed">{settings.footerNotice}</p>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">주요 바로가기</h3>
+            <ul class="mt-3 space-y-2 text-sm">
+              <li><a href="/channels" class="hover:text-white">전체 17개 채널번호표 &amp; 인쇄</a></li>
+              <li><a href="/schedule" class="hover:text-white">오늘의 통합 편성표</a></li>
+              <li><a href="/apps" class="hover:text-white">홈쇼핑 공식 앱 다운로드 &amp; QR</a></li>
+              <li><a href="/guide/tcommerce-vs-homeshopping" class="hover:text-white">T커머스 vs TV홈쇼핑 비교</a></li>
+              <li><a href="/support" class="hover:text-white">고객센터 전화번호 &amp; 반품 가이드</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">통신사별 채널번호 바로가기</h3>
+            <ul class="mt-3 space-y-2 text-sm">
+              <li><a href="/provider/kt" class="hover:text-white">KT 지니TV 홈쇼핑 채널번호</a></li>
+              <li><a href="/provider/sk" class="hover:text-white">SK 브로드밴드 B tv 채널번호</a></li>
+              <li><a href="/provider/lg" class="hover:text-white">LG 유플러스 U+tv 채널번호</a></li>
+              <li><a href="/provider/skylife" class="hover:text-white">KT 스카이라이프 채널번호</a></li>
+              <li><a href="/provider/cable" class="hover:text-white">지역 케이블TV(SO) 채널 안내</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-800 pt-6 text-xs text-slate-400">
+          <p>© {new Date().getFullYear()} {settings.siteName}. All rights reserved.</p>
+          <div class="flex items-center gap-4">
+            <a href="/sitemap.xml" class="hover:text-white">Sitemap</a>
+            <a href="/robots.txt" class="hover:text-white">Robots</a>
+            <a href="/admin" class="text-slate-500 hover:text-slate-200">관리자</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Client Behavior: Senior Mode, Mobile Drawer, Lightweight Pageview Tracking -->
+    <script is:inline define:vars={{ currentPath: path }}>
+      (function () {
+        const toggleBtn = document.getElementById('senior-mode-toggle');
+        const toggleLabel = document.getElementById('senior-mode-label');
+        const syncSeniorLabel = () => {
+          const on = document.documentElement.getAttribute('data-senior-mode') === 'true';
+          if (toggleLabel) toggleLabel.textContent = on ? '기본 글씨' : '큰 글씨';
+          if (toggleBtn) {
+            toggleBtn.classList.toggle('bg-rose-600', on);
+            toggleBtn.classList.toggle('text-white', on);
+            toggleBtn.classList.toggle('border-rose-600', on);
+          }
+        };
+        syncSeniorLabel();
+
+        if (toggleBtn) {
+          toggleBtn.addEventListener('click', () => {
+            const next = document.documentElement.getAttribute('data-senior-mode') !== 'true';
+            document.documentElement.setAttribute('data-senior-mode', next ? 'true' : 'false');
+            try {
+              localStorage.setItem('hscb_senior_mode', next ? 'true' : 'false');
+            } catch (e) {}
+            syncSeniorLabel();
+            try {
+              navigator.sendBeacon(
+                '/api/analytics/event',
+                new Blob([JSON.stringify({ type: 'senior_mode' })], { type: 'application/json' })
+              );
+            } catch (e) {}
+          });
+        }
+
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        const menu = document.getElementById('mobile-menu');
+        if (menuBtn && menu) {
+          menuBtn.addEventListener('click', () => menu.classList.toggle('hidden'));
+        }
+
+        // Pageview event (skip admin paths)
+        if (!currentPath.startsWith('/admin')) {
+          try {
+            const payload = JSON.stringify({ type: 'pageview', path: currentPath });
+            if (navigator.sendBeacon) {
+              navigator.sendBeacon('/api/analytics/event', new Blob([payload], { type: 'application/json' }));
+            } else {
+              fetch('/api/analytics/event', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: payload,
+                keepalive: true,
+              }).catch(() => {});
+            }
+          } catch (e) {}
+        }
+      })();
+    </script>
+  </body>
+</html>
