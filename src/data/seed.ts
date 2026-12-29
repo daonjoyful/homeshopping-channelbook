@@ -1241,7 +1241,8 @@ export const SEED_SETTINGS: SiteSettings = {
     affiliateBannerUrl: '/apps',
   },
   analyticsIntegration: {
-    ga4MeasurementId: '',
+    ga4MeasurementId: 'G-TH01VKXTNN',
+    ga4PropertyId: '571874144',
     cloudflareBeaconToken: '',
     naverAnalyticsId: '',
   },

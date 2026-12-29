@@ -57,8 +57,10 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
     adminPasswordHash: undefined,
     analyticsIntegration: {
       ...settings.analyticsIntegration,
+      ga4MeasurementId:
+        settings.analyticsIntegration?.ga4MeasurementId || 'G-TH01VKXTNN',
       ga4PropertyId:
-        settings.analyticsIntegration?.ga4PropertyId || (env?.GA4_PROPERTY_ID || '').trim() || '',
+        settings.analyticsIntegration?.ga4PropertyId || (env?.GA4_PROPERTY_ID || '').trim() || '571874144',
       ga4ServiceAccountJson: undefined,
       ga4ServiceAccountConfigured: hasGa4ServiceAccount,
     },
